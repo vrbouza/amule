@@ -45,8 +45,6 @@
 
 #include <boost/asio.hpp>
 #include <boost/asio/steady_timer.hpp>
-#include <boost/bind/bind.hpp>
-using namespace boost::placeholders;
 #include <boost/version.hpp>
 
 //
@@ -162,7 +160,7 @@ public:
 			return m_OK;
 		} else {
 			m_socket->async_connect(adr.GetEndpoint(),
-				m_strand.wrap(boost::bind(& CAsioSocketImpl::HandleConnect, this, placeholders::error)));
+				m_strand.wrap([this](const error_code& ec) { HandleConnect(ec); }));
 			// m_OK and return are false because we are not connected yet
 			return false;
 		}
@@ -269,7 +267,7 @@ public:
 		AddDebugLogLineF(logAsio, CFormat(wxT("Write %d %s")) % nbytes % m_IP);
 		m_sendBuffer = new char[nbytes];
 		memcpy(m_sendBuffer, buf, nbytes);
-		dispatch(m_strand, boost::bind(& CAsioSocketImpl::DispatchWrite, this, nbytes));
+		dispatch(m_strand, [this, nbytes]() { DispatchWrite(nbytes); });
 		m_ErrorCode = 0;
 		return nbytes;
 	}
@@ -283,7 +281,7 @@ public:
 			if (m_sync || s_io_service.stopped()) {
 				DispatchClose();
 			} else {
-				dispatch(m_strand, boost::bind(& CAsioSocketImpl::DispatchClose, this));
+				dispatch(m_strand, [this]() { DispatchClose(); });
 			}
 		}
 	}
@@ -305,7 +303,7 @@ public:
 			// sitting in Asio's event queue (I have seen such a crash).
 			// So create a delay timer so they can be called until core is notified.
 			m_timer.expires_after(std::chrono::seconds(1));
-			m_timer.async_wait(m_strand.wrap(boost::bind(& CAsioSocketImpl::HandleDestroy, this)));
+			m_timer.async_wait(m_strand.wrap([this](const error_code&) { HandleDestroy(); }));
 		}
 	}
 
@@ -427,13 +425,13 @@ private:
 	{
 		AddDebugLogLineF(logAsio, CFormat(wxT("DispatchBackgroundRead %s")) % m_IP);
 		m_socket->async_read_some(null_buffers(),
-			m_strand.wrap(boost::bind(& CAsioSocketImpl::HandleRead, this, placeholders::error)));
+			m_strand.wrap([this](const error_code& ec) { HandleRead(ec); }));
 	}
 
 	void DispatchWrite(uint32 nbytes)
 	{
 		async_write(*m_socket, buffer(m_sendBuffer, nbytes),
-			m_strand.wrap(boost::bind(& CAsioSocketImpl::HandleSend, this, placeholders::error, placeholders::bytes_transferred)));
+			m_strand.wrap([this](const error_code& ec, size_t bytes) { HandleSend(ec, bytes); }));
 	}
 
 	//
@@ -542,7 +540,7 @@ private:
 	{
 		m_readPending = true;
 		m_readBufferContent = 0;
-		dispatch(m_strand, boost::bind(& CAsioSocketImpl::DispatchBackgroundRead, this));
+		dispatch(m_strand, [this]() { DispatchBackgroundRead(); });
 	}
 
 	void PostReadEvent(int DEBUG_ONLY(from) )
@@ -859,7 +857,7 @@ private:
 	{
 		m_currentSocket.reset(new CAsioSocketImpl(NULL));
 		async_accept(m_currentSocket->GetAsioSocket(),
-			m_strand.wrap(boost::bind(& CAsioSocketServerImpl::HandleAccept, this, placeholders::error)));
+			m_strand.wrap([this](const error_code& ec) { HandleAccept(ec); }));
 	}
 
 	void HandleAccept(const error_code& error)
@@ -879,7 +877,7 @@ private:
 		}
 		// We were not successful. Try again.
 		// Post the request to the event queue to make sure it doesn't get called immediately.
-		post(m_strand, boost::bind(& CAsioSocketServerImpl::StartAccept, this));
+		post(m_strand, [this]() { StartAccept(); });
 	}
 
 	// The wrapper object
@@ -1025,7 +1023,7 @@ public:
 		// Collect data, make a copy of the buffer's content
 		CUDPData * recdata = new CUDPData(buf, nBytes, addr);
 		AddDebugLogLineF(logAsio, CFormat(wxT("UDP SendTo %d to %s")) % nBytes % addr.IPAddress());
-		dispatch(m_strand, boost::bind(& CAsioUDPSocketImpl::DispatchSendTo, this, recdata));
+		dispatch(m_strand, [this, recdata]() { DispatchSendTo(recdata); });
 		return nBytes;
 	}
 
@@ -1039,7 +1037,7 @@ public:
 		if (s_io_service.stopped()) {
 			DispatchClose();
 		} else {
-			dispatch(m_strand, boost::bind(& CAsioUDPSocketImpl::DispatchClose, this));
+			dispatch(m_strand, [this]() { DispatchClose(); });
 		}
 	}
 
@@ -1054,7 +1052,7 @@ public:
 			// sitting in Asio's event queue (I have seen such a crash).
 			// So create a delay timer so they can be called until core is notified.
 			m_timer.expires_after(std::chrono::seconds(1));
-			m_timer.async_wait(m_strand.wrap(boost::bind(& CAsioUDPSocketImpl::HandleDestroy, this)));
+			m_timer.async_wait(m_strand.wrap([this](const error_code&) { HandleDestroy(); }));
 		}
 	}
 
@@ -1084,7 +1082,7 @@ private:
 		AddDebugLogLineF(logAsio, CFormat(wxT("UDP DispatchSendTo %d to %s:%d")) % recdata->size
 			% endpoint.address().to_string() % endpoint.port());
 		m_socket->async_send_to(buffer(recdata->buffer, recdata->size), endpoint,
-			m_strand.wrap(boost::bind(& CAsioUDPSocketImpl::HandleSendTo, this, placeholders::error, placeholders::bytes_transferred, recdata)));
+			m_strand.wrap([this, recdata](const error_code& ec, size_t sent) { HandleSendTo(ec, sent, recdata); }));
 	}
 
 	//
@@ -1165,7 +1163,7 @@ private:
 	void StartBackgroundRead()
 	{
 		m_socket->async_receive_from(buffer(m_readBuffer, CMuleUDPSocket::UDP_BUFFER_SIZE), m_receiveEndpoint,
-			m_strand.wrap(boost::bind(& CAsioUDPSocketImpl::HandleRead, this, placeholders::error, placeholders::bytes_transferred)));
+			m_strand.wrap([this](const error_code& ec, size_t received) { HandleRead(ec, received); }));
 	}
 
 	CLibUDPSocket *		m_libSocket;
