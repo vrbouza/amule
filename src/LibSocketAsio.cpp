@@ -41,11 +41,12 @@
 #endif
 
 #include <algorithm>	// Needed for std::min - Boost up to 1.54 fails to compile with MSVC 2013 otherwise
+#include <chrono>
 
 #include <boost/asio.hpp>
-#include <boost/asio/deadline_timer.hpp>
-#include <boost/date_time/posix_time/posix_time.hpp>
-#include <boost/bind.hpp>
+#include <boost/asio/steady_timer.hpp>
+#include <boost/bind/bind.hpp>
+using namespace boost::placeholders;
 #include <boost/version.hpp>
 
 //
@@ -303,7 +304,7 @@ public:
 			// Close prevents creation of any more callbacks, but does not clear any callbacks already
 			// sitting in Asio's event queue (I have seen such a crash).
 			// So create a delay timer so they can be called until core is notified.
-			m_timer.expires_from_now(boost::posix_time::seconds(1));
+			m_timer.expires_after(std::chrono::seconds(1));
 			m_timer.async_wait(m_strand.wrap(boost::bind(& CAsioSocketImpl::HandleDestroy, this)));
 		}
 	}
@@ -622,7 +623,7 @@ private:
 	bool			m_eventPending;
 	char *			m_sendBuffer;
 	io_context::strand	m_strand;		// handle synchronisation in io_service thread pool
-	deadline_timer	m_timer;
+	steady_timer	m_timer;
 	bool			m_connected;
 	bool			m_closed;
 	bool			m_isDestroying;		// true if Destroy() was called
@@ -1052,7 +1053,7 @@ public:
 			// Close prevents creation of any more callbacks, but does not clear any callbacks already
 			// sitting in Asio's event queue (I have seen such a crash).
 			// So create a delay timer so they can be called until core is notified.
-			m_timer.expires_from_now(boost::posix_time::seconds(1));
+			m_timer.expires_after(std::chrono::seconds(1));
 			m_timer.async_wait(m_strand.wrap(boost::bind(& CAsioUDPSocketImpl::HandleDestroy, this)));
 		}
 	}
@@ -1092,6 +1093,12 @@ private:
 
 	void HandleRead(const error_code & ec, size_t received)
 	{
+		if (ec == boost::asio::error::operation_aborted) {
+			// Timer or system clock jump invalidated the async operation — recreate the socket.
+			AddDebugLogLineN(logAsio, wxT("UDP HandleRead: operation_aborted, recreating socket"));
+			CreateSocket();
+			return;
+		}
 		if (ec) {
 			AddDebugLogLineN(logAsio, CFormat(wxT("UDP HandleReadError %s")) % ec.message());
 		} else if (received == 0) {
@@ -1166,7 +1173,7 @@ private:
 	CMuleUDPSocket *	m_muleSocket;
 	bool				m_OK;
 	io_context::strand	m_strand;		// handle synchronisation in io_service thread pool
-	deadline_timer		m_timer;
+	steady_timer		m_timer;
 	amuleIPV4Address	m_address;
 
 	// One fix receive buffer
