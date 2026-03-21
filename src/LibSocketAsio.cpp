@@ -425,7 +425,7 @@ private:
 	{
 		AddDebugLogLineF(logAsio, CFormat(wxT("DispatchBackgroundRead %s")) % m_IP);
 		m_socket->async_read_some(null_buffers(),
-			m_strand.wrap([this](const error_code& ec) { HandleRead(ec); }));
+			m_strand.wrap([this](const error_code& ec, size_t) { HandleRead(ec); }));
 	}
 
 	void DispatchWrite(uint32 nbytes)
