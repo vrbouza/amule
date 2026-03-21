@@ -102,7 +102,9 @@ CamuleGuiBase::CamuleGuiBase()
 	// Disable these checks for now.  The code really needs updating to
 	// eliminate these inconsistent flag uses, but these checks are new
 	// since wx3.0, and this should just return us to what 3.0 did.
+#if wxCHECK_VERSION(3, 1, 0)
 	wxSizerFlags::DisableConsistencyChecks();
+#endif
 
 	amuledlg = NULL;
 }
