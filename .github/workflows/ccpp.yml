@@ -25,3 +25,18 @@ jobs:
       run: make
     - name: make check
       run: make check
+
+  cmake-build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: install deps
+      run: sudo apt-get update && sudo apt-get install libwxgtk3.2-dev libboost-dev libcrypto++-dev zlib1g-dev libgeoip-dev libupnp-dev
+    - name: cmake configure
+      run: cmake -B build -DBUILD_DAEMON=ON -DBUILD_REMOTEGUI=ON -DBUILD_AMULECMD=ON -DBUILD_WEBSERVER=ON -DBUILD_TESTING=ON
+    - name: cmake build
+      run: cmake --build build -j$(nproc)
+    - name: ctest
+      run: cd build && ctest --output-on-failure
