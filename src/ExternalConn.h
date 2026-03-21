@@ -32,6 +32,8 @@
 #include <ec/cpp/ECSpecialTags.h>
 
 #include "amuleIPV4Address.h"	// for amuleIPV4Address
+#include <map>
+#include <ctime>
 #include "RLE.h"	// for RLE
 #include "DownloadQueue.h"
 #include "PartFile.h"			// for SourcenameItemMap
@@ -78,6 +80,23 @@ class CObjTagMap {
 };
 
 
+struct CFailedECAuthRecord {
+	int failCount;
+	time_t blockedUntil;
+
+	CFailedECAuthRecord() : failCount(0), blockedUntil(0) {}
+
+	bool IsBlocked() const { return std::time(NULL) < blockedUntil; }
+	void RecordFailure() {
+		++failCount;
+		if (failCount >= 3) {
+			blockedUntil = std::time(NULL) + 60;
+			failCount = 0;
+		}
+	}
+	void Reset() { failCount = 0; blockedUntil = 0; }
+};
+
 class CECServerSocket;
 class ECNotifier;
 class ExternalConn;
@@ -110,6 +129,8 @@ public:
 	void RemoveSocket(CECServerSocket *s);
 	void KillAllSockets();
 	void ResetAllLogs();
+
+	std::map<wxString, CFailedECAuthRecord> m_failedECAuths;
 
 #ifndef ASIO_SOCKETS
 private:

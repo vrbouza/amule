@@ -490,6 +490,16 @@ const CECPacket *CECServerSocket::Authenticate(const CECPacket *request)
 			response->AddTag(CECTag(EC_TAG_STRING, wxTRANSLATE("Missing protocol version tag.")));
 		}
 	} else if ((m_conn_state == CONN_SALT_SENT) && (request->GetOpCode() == EC_OP_AUTH_PASSWD)) {
+		wxString peerIP = GetPeer();
+		CFailedECAuthRecord &authRecord = theApp->ECServerHandler->m_failedECAuths[peerIP];
+		if (authRecord.IsBlocked()) {
+			AddLogLineN(CFormat(_("EC authentication rate-limited for %s")) % peerIP);
+			response = new CECPacket(EC_OP_AUTH_FAIL);
+			response->AddTag(CECTag(EC_TAG_STRING, wxTRANSLATE("Authentication failed: too many attempts.")));
+			m_conn_state = CONN_FAILED;
+			return response;
+		}
+
 		const CECTag *passwd = request->GetTagByName(EC_TAG_PASSWD_HASH);
 		CMD4Hash passh;
 
@@ -506,6 +516,7 @@ const CECPacket *CECServerSocket::Authenticate(const CECPacket *request)
 			passh.Decode(MD5Sum(thePrefs::ECPassword().Lower() + saltHash).GetHash());
 
 			if (passwd && passwd->GetMD4Data() == passh) {
+				authRecord.Reset();
 				response = new CECPacket(EC_OP_AUTH_OK);
 				response->AddTag(CECTag(EC_TAG_SERVER_VERSION, wxT(VERSION)));
 			} else {
@@ -515,7 +526,7 @@ const CECPacket *CECServerSocket::Authenticate(const CECPacket *request)
 				} else {
 					err = wxTRANSLATE("Authentication failed: missing password.");
 				}
-
+				authRecord.RecordFailure();
 				response = new CECPacket(EC_OP_AUTH_FAIL);
 				response->AddTag(CECTag(EC_TAG_STRING, err));
 				AddLogLineN(wxGetTranslation(err));

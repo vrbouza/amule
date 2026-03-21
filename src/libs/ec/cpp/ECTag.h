@@ -208,9 +208,9 @@ class CECTag {
 
 		uint8_t GetType() const { return m_dataType; }
 
-		bool		ReadFromSocket(CECSocket& socket);
+		bool		ReadFromSocket(CECSocket& socket, int depth = 0);
 		bool		WriteTag(CECSocket& socket) const;
-		bool		ReadChildren(CECSocket& socket);
+		bool		ReadChildren(CECSocket& socket, int depth = 0);
 		bool		WriteChildren(CECSocket& socket) const;
 
 	private:

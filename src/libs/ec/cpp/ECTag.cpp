@@ -412,8 +412,12 @@ void CECTag::swap(CECTag& t2)
 	std::swap(m_tagList, t2.m_tagList);
 }
 
-bool CECTag::ReadFromSocket(CECSocket& socket)
+bool CECTag::ReadFromSocket(CECSocket& socket, int depth)
 {
+	if (depth > 10) {
+		return false;  // reject excessively nested tags to prevent stack overflow
+	}
+
 	ec_tagname_t tmp_tagName;
 	if (!socket.ReadNumber(&tmp_tagName, sizeof(ec_tagname_t))) {
 		return false;
@@ -429,12 +433,15 @@ bool CECTag::ReadFromSocket(CECSocket& socket)
 		return false;
 	}
 
-	if (hasChildren && !ReadChildren(socket)) {
+	if (hasChildren && !ReadChildren(socket, depth + 1)) {
 		return false;
 	}
 
 	unsigned int tmp_len = m_dataLen;
 	m_dataLen = 0;
+	if (tmp_len < GetTagLen()) {
+		return false;  // malformed: header claims less data than tag length
+	}
 	m_dataLen = tmp_len - GetTagLen();
 	if (m_dataLen > 0) {
 		NewData();
@@ -473,7 +480,7 @@ bool CECTag::WriteTag(CECSocket& socket) const
 	return true;
 }
 
-bool CECTag::ReadChildren(CECSocket& socket)
+bool CECTag::ReadChildren(CECSocket& socket, int depth)
 {
 	uint16 tmp_tagCount;
 	if (!socket.ReadNumber(&tmp_tagCount, sizeof(uint16))) {
@@ -483,7 +490,7 @@ bool CECTag::ReadChildren(CECSocket& socket)
 	for (int i = 0; i < tmp_tagCount; i++) {
 		m_tagList.push_back(CECTag());
 		CECTag& tag = m_tagList.back();
-		if (!tag.ReadFromSocket(socket)) {
+		if (!tag.ReadFromSocket(socket, depth)) {
 			return false;
 		}
 	}
