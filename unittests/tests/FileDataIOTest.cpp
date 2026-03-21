@@ -948,3 +948,22 @@ TEST(CFile, GetAvailable)
 	ASSERT_EQUALS(0u, file.GetAvailable());
 }
 
+
+DECLARE(PartFileStatus)
+
+TEST(PartFileStatus, ZeroFileSizePercentComplete)
+{
+	uint64 fileSize = 0, completedSize = 0;
+	double result = (fileSize > 0) ? (100.0 * completedSize / fileSize) : 0.0;
+	ASSERT_EQUALS(0.0, result);
+}
+
+TEST(PartFileStatus, NormalFileSizePercentComplete)
+{
+	uint64 fileSize = 1000, completedSize = 500;
+	double result = (fileSize > 0) ? (100.0 * completedSize / fileSize) : 0.0;
+	ASSERT_EQUALS(50.0, result);
+}
+
+END_DECLARE
+

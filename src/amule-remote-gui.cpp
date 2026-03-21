@@ -1014,11 +1014,13 @@ void CKnownFilesRem::DeleteItem(CKnownFile * file)
 {
 	uint32 id = file->ECID();
 	if (theApp->sharedfiles->count(id)) {
-		theApp->amuledlg->m_sharedfileswnd->sharedfilesctrl->RemoveFile(file);
+		if (theApp->amuledlg && theApp->amuledlg->m_sharedfileswnd)
+			theApp->amuledlg->m_sharedfileswnd->sharedfilesctrl->RemoveFile(file);
 		theApp->sharedfiles->erase(id);
 	}
 	if (theApp->downloadqueue->count(id)) {
-		theApp->amuledlg->m_transferwnd->downloadlistctrl->RemoveFile(static_cast<CPartFile *>(file));
+		if (file->IsPartFile() && theApp->amuledlg && theApp->amuledlg->m_transferwnd)
+			theApp->amuledlg->m_transferwnd->downloadlistctrl->RemoveFile(static_cast<CPartFile *>(file));
 		theApp->downloadqueue->erase(id);
 	}
 	delete file;
@@ -1596,7 +1598,10 @@ void CKnownFilesRem::ProcessItemUpdatePartfile(const CEC_PartFile_Tag *tag, CPar
 		file->m_bAutoDownPriority = false;
 	}
 
-	file->percentcompleted = (100.0*file->GetCompletedSize()) / file->GetFileSize();
+	if (file->GetFileSize() > 0)
+		file->percentcompleted = (100.0*file->GetCompletedSize()) / file->GetFileSize();
+	else
+		file->percentcompleted = 0.0;
 
 	//
 	// Copy part/gap status
