@@ -18,6 +18,7 @@ add_executable (amuleweb
 	${CMAKE_SOURCE_DIR}/src/ExternalConnector.cpp
 	${CMAKE_SOURCE_DIR}/src/OtherFunctions.cpp
 	${CMAKE_SOURCE_DIR}/src/RandomFunctions.cpp
+	${CMAKE_SOURCE_DIR}/src/kademlia/utils/UInt128.cpp
 	${CMAKE_SOURCE_DIR}/src/RLE.cpp
 	${CMAKE_SOURCE_DIR}/src/NetworkFunctions.cpp
 	${CMAKE_SOURCE_DIR}/src/LoggerConsole.cpp
