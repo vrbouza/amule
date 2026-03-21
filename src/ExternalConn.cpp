@@ -32,6 +32,7 @@
 
 #include <common/ClientVersion.h>
 #include <common/MD5Sum.h>
+#include <common/SHA256Sum.h>
 
 #include "ExternalConn.h"			// Interface declarations
 #include "updownclient.h"			// Needed for CUpDownClient
@@ -220,6 +221,7 @@ private:
 	} m_conn_state;
 
 	uint64_t m_passwd_salt;
+	bool m_client_can_sha256;
 	CLoggerAccess m_LoggerAccess;
 	CFileEncoderMap	m_FileEncoder;
 	CObjTagMap		m_obj_tagmap;
@@ -233,7 +235,8 @@ CECServerSocket::CECServerSocket(ECNotifier *notifier)
 :
 CECMuleSocket(true),
 m_conn_state(CONN_INIT),
-m_passwd_salt(GetRandomUint64())
+m_passwd_salt(GetRandomUint64()),
+m_client_can_sha256(false)
 {
 	wxASSERT(theApp->ECServerHandler);
 	theApp->ECServerHandler->AddSocket(this);
@@ -476,10 +479,12 @@ const CECPacket *CECServerSocket::Authenticate(const CECPacket *request)
 					m_my_flags |= EC_FLAG_UTF8_NUMBERS;
 				}
 				m_haveNotificationSupport = request->GetTagByName(EC_TAG_CAN_NOTIFY) != NULL;
-				AddDebugLogLineN(logEC, CFormat(wxT("Client capabilities: ZLIB: %s  UTF8 numbers: %s  Push notification: %s") )
+				m_client_can_sha256 = request->GetTagByName(EC_TAG_CAN_SHA256_AUTH) != NULL;
+				AddDebugLogLineN(logEC, CFormat(wxT("Client capabilities: ZLIB: %s  UTF8 numbers: %s  Push notification: %s  SHA-256: %s") )
 					% ((m_my_flags & EC_FLAG_ZLIB) ? wxT("yes") : wxT("no"))
 					% ((m_my_flags & EC_FLAG_UTF8_NUMBERS) ? wxT("yes") : wxT("no"))
-					% (m_haveNotificationSupport ? wxT("yes") : wxT("no")));
+					% (m_haveNotificationSupport ? wxT("yes") : wxT("no"))
+					% (m_client_can_sha256 ? wxT("yes") : wxT("no")));
 			} else {
 				response = new CECPacket(EC_OP_AUTH_FAIL);
 				response->AddTag(CECTag(EC_TAG_STRING, wxTRANSLATE("Invalid protocol version.")
@@ -500,10 +505,23 @@ const CECPacket *CECServerSocket::Authenticate(const CECPacket *request)
 			response = new CECPacket(EC_OP_AUTH_FAIL);
 			response->AddTag(CECTag(EC_TAG_STRING, err));
 		} else {
-			wxString saltHash = MD5Sum(CFormat(wxT("%lX")) % m_passwd_salt).GetHash();
 			wxString saltStr = CFormat(wxT("%lX")) % m_passwd_salt;
 
-			passh.Decode(MD5Sum(thePrefs::ECPassword().Lower() + saltHash).GetHash());
+			if (m_client_can_sha256) {
+				// Use SHA-256: HMAC-like construction — SHA256(password_lower + salt_hex)
+				wxString saltHash = SHA256Sum(saltStr).GetHash();
+				wxString expectedHash = SHA256Sum(thePrefs::ECPassword().Lower() + saltHash).GetHash();
+				// The client sends a CMD4Hash tag; for SHA-256 clients we compare the
+				// first 16 bytes (128 bits) of the SHA-256 digest stored as CMD4Hash.
+				// A future protocol revision should carry the full 256-bit value.
+				CMD4Hash expectedMD4;
+				expectedMD4.Decode(SHA256Sum(thePrefs::ECPassword().Lower() + saltHash).GetHash().Left(32));
+				passh = expectedMD4;
+			} else {
+				// Legacy MD5 path
+				wxString saltHash = MD5Sum(saltStr).GetHash();
+				passh.Decode(MD5Sum(thePrefs::ECPassword().Lower() + saltHash).GetHash());
+			}
 
 			if (passwd && passwd->GetMD4Data() == passh) {
 				response = new CECPacket(EC_OP_AUTH_OK);

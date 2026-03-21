@@ -56,6 +56,8 @@ CECPacket(EC_OP_AUTH_REQ)
 	if (canUTF8numbers) AddTag(CECEmptyTag(EC_TAG_CAN_UTF8_NUMBERS));
 	// client accepts push messages
 	if (canNotify)		AddTag(CECEmptyTag(EC_TAG_CAN_NOTIFY));
+	// client supports SHA-256 password hashing for authentication
+	AddTag(CECEmptyTag(EC_TAG_CAN_SHA256_AUTH));
 }
 
 CECAuthPacket::CECAuthPacket(const wxString& pass)

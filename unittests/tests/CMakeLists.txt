@@ -192,3 +192,25 @@ target_include_directories (TextFileTest
 target_link_libraries (TextFileTest
 	muleunit
 )
+
+add_executable (SHA256SumTest
+	SHA256SumTest.cpp
+	${CMAKE_SOURCE_DIR}/src/libs/common/SHA256Sum.cpp
+	${CMAKE_SOURCE_DIR}/src/libs/common/Format.cpp
+	${CMAKE_SOURCE_DIR}/src/libs/common/strerror_r.c
+)
+
+add_test (NAME SHA256SumTest
+	COMMAND SHA256SumTest
+)
+
+target_include_directories (SHA256SumTest
+	PRIVATE ${CMAKE_BINARY_DIR}
+	PRIVATE ${CMAKE_SOURCE_DIR}/src
+	PRIVATE ${CMAKE_SOURCE_DIR}/src/include
+)
+
+target_link_libraries (SHA256SumTest
+	muleunit
+	CRYPTOPP::CRYPTOPP
+)

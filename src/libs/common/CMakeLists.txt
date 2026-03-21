@@ -4,6 +4,7 @@ add_library (mulecommon STATIC
 	MD5Sum.cpp
 	MuleDebug.cpp
 	Path.cpp
+	SHA256Sum.cpp
 	strerror_r.c
 	StringFunctions.cpp
 	TextFile.cpp
@@ -11,10 +12,12 @@ add_library (mulecommon STATIC
 
 target_include_directories (mulecommon
 	PRIVATE ${amule_BINARY_DIR}
+	PRIVATE ${CMAKE_SOURCE_DIR}/src
 )
 
 target_link_libraries (mulecommon
 	PUBLIC wxWidgets::BASE
+	PRIVATE CRYPTOPP::CRYPTOPP
 )
 
 if (HAVE_BFD)
