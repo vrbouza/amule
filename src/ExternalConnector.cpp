@@ -233,6 +233,10 @@ char *command_completion(const char *text, int state)
 		}
 	}
 
+	if (!curCommands) {
+		return NULL;
+	}
+
 	wxString test(wxString(text, *wxConvCurrent).Lower());
 	while (nextCommand != curCommands->end()) {
 		wxString curTest = (*nextCommand)->GetCommand();

@@ -1149,6 +1149,7 @@ void CKnownFile::CreateOfferedFilePacket(
 					tags.push_back(new CTagInt32(FT_FILESIZE_HI, (uint32)(GetFileSize() >> 32)));
 				}
 			} else {
+				wxCHECK_RET(pClient != NULL, wxT("Large file with neither pServer nor pClient"));
 				if (!pClient->SupportsLargeFiles()) {
 					wxFAIL;
 					tags.push_back(new CTagInt32(FT_FILESIZE, 0));
