@@ -786,6 +786,23 @@ class CSession {
 		void LoadVars(CParsedUrl &url);
 };
 
+struct CFailedAuthRecord {
+	int failCount;
+	time_t blockedUntil;
+
+	CFailedAuthRecord() : failCount(0), blockedUntil(0) {}
+
+	bool IsBlocked() const { return time(NULL) < blockedUntil; }
+	void RecordFailure() {
+		++failCount;
+		if (failCount >= 5) {
+			blockedUntil = time(NULL) + 30;
+			failCount = 0;
+		}
+	}
+	void Reset() { failCount = 0; blockedUntil = 0; }
+};
+
 /*
  * Script based webserver
  */
@@ -800,6 +817,7 @@ class CScriptWebServer : public CWebServerBase {
 		char *Get_404_Page(long &size);
 
 		std::map<int, CSession> m_sessions;
+		std::map<wxString, CFailedAuthRecord> m_failedAuths;
 
 		CSession *CheckLoggedin(ThreadData &);
 	protected:

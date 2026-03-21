@@ -192,3 +192,25 @@ target_include_directories (TextFileTest
 target_link_libraries (TextFileTest
 	muleunit
 )
+
+add_executable (WebServerSecurityTest
+	WebServerSecurityTest.cpp
+	${CMAKE_SOURCE_DIR}/src/libs/common/Format.cpp
+	${CMAKE_SOURCE_DIR}/src/libs/common/strerror_r.c
+	${CMAKE_SOURCE_DIR}/src/libs/common/Path.cpp
+)
+
+add_test (NAME WebServerSecurityTest
+	COMMAND WebServerSecurityTest
+)
+
+target_include_directories (WebServerSecurityTest
+	PRIVATE ${CMAKE_SOURCE_DIR}/src
+	PRIVATE ${CMAKE_SOURCE_DIR}/src/include
+	PRIVATE ${CMAKE_BINARY_DIR}
+)
+
+target_link_libraries (WebServerSecurityTest
+	muleunit
+	wxWidgets::BASE
+)

@@ -39,6 +39,7 @@
 #include <ec/cpp/ECFileConfig.h>	// Needed for CECFileConfig
 #include <ec/cpp/ECSpecialTags.h>
 #include <common/MD5Sum.h>
+#include "RandomFunctions.h"
 #include <common/Format.h>		// Needed for CFormat
 
 #include <protocol/ed2k/Constants.h>	// Needed for PARTSIZE
@@ -1836,7 +1837,7 @@ CSession *CScriptWebServer::CheckLoggedin(ThreadData &Data)
 	}
 	if ( !session ) {
 		while ( !Data.SessionID || m_sessions.count(Data.SessionID) ) {
-			Data.SessionID = rand();
+			Data.SessionID = GetRandomUint32();
 		}
 		session = &m_sessions[Data.SessionID];
 		session->m_last_access = curr_time;
@@ -1873,29 +1874,40 @@ void CScriptWebServer::ProcessURL(ThreadData Data)
 			session->m_vars["login_error"] = "No password specified, login will not be allowed.";
 			Print(_("No password specified, login will not be allowed."));
 		} else if ( PwStr.Length() ) {
-			Print(_("Checking password\n"));
-			session->m_loggedin = false;
-
-			CMD4Hash PwHash;
-			if (!PwHash.Decode(MD5Sum(PwStr).GetHash())) {
-				Print(_("Password hash invalid\n"));
-				session->m_vars["login_error"] = "Invalid password hash, please report on http://forum.amule.org";
-			} else if ( PwHash == webInterface->m_AdminPass ) {
-				session->m_loggedin = true;
-				// m_vars is map<string, string> - so _() will not work here !
-				session->m_vars["guest_login"] = "0";
-			} else if ( PwHash == webInterface->m_GuestPass ) {
-				session->m_loggedin = true;
-				session->m_vars["guest_login"] = "1";
+			wxString peerIP = Data.pSocket->GetPeer();
+			CFailedAuthRecord &authRecord = m_failedAuths[peerIP];
+			if (authRecord.IsBlocked()) {
+				Print(_("Login attempt blocked (rate limit): ") + peerIP + wxT("\n"));
+				session->m_vars["login_error"] = "Too many failed attempts. Please wait 30 seconds.";
 			} else {
-				session->m_vars["login_error"] = "Password incorrect, please try again.";
-			}
+				Print(_("Checking password\n"));
+				session->m_loggedin = false;
 
-			if ( session->m_loggedin ) {
-				filename = m_index;
-				Print(_("Password ok\n"));
-			} else {
-				Print(_("Password bad\n"));
+				CMD4Hash PwHash;
+				if (!PwHash.Decode(MD5Sum(PwStr).GetHash())) {
+					Print(_("Password hash invalid\n"));
+					session->m_vars["login_error"] = "Invalid password hash, please report on http://forum.amule.org";
+					authRecord.RecordFailure();
+				} else if ( PwHash == webInterface->m_AdminPass ) {
+					session->m_loggedin = true;
+					authRecord.Reset();
+					// m_vars is map<string, string> - so _() will not work here !
+					session->m_vars["guest_login"] = "0";
+				} else if ( PwHash == webInterface->m_GuestPass ) {
+					session->m_loggedin = true;
+					authRecord.Reset();
+					session->m_vars["guest_login"] = "1";
+				} else {
+					session->m_vars["login_error"] = "Password incorrect, please try again.";
+					authRecord.RecordFailure();
+				}
+
+				if ( session->m_loggedin ) {
+					filename = m_index;
+					Print(_("Password ok\n"));
+				} else {
+					Print(_("Password bad\n"));
+				}
 			}
 		} else {
 			Print(_("You did not enter any password. Blank password is not allowed.\n"));
@@ -1918,6 +1930,14 @@ void CScriptWebServer::ProcessURL(ThreadData Data)
 	session->m_vars["content_type"] = "text/html";
 
 	wxString req_file(wxFileName(m_wwwroot, filename).GetFullPath());
+	if (!req_file.StartsWith(m_wwwroot)) {
+		Print(_("Rejected path traversal attempt: ") + filename + wxT("\n"));
+		httpOut = GetErrorPage("Access denied", httpOutLen);
+		Data.pSocket->SendHttpHeaders("text/html", false, httpOutLen, Data.SessionID);
+		Data.pSocket->SendData(httpOut, httpOutLen);
+		delete [] httpOut;
+		return;
+	}
 	if (req_file.EndsWith(wxT(".html"))) {
 		httpOut = ProcessHtmlRequest(unicode2char(req_file), httpOutLen);
 	} else if (req_file.EndsWith(wxT(".php"))) {
