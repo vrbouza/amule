@@ -949,7 +949,7 @@ TEST(CFile, GetAvailable)
 }
 
 
-DECLARE(PartFileStatus)
+DECLARE_SIMPLE(PartFileStatus)
 
 TEST(PartFileStatus, ZeroFileSizePercentComplete)
 {
@@ -964,6 +964,4 @@ TEST(PartFileStatus, NormalFileSizePercentComplete)
 	double result = (fileSize > 0) ? (100.0 * completedSize / fileSize) : 0.0;
 	ASSERT_EQUALS(50.0, result);
 }
-
-END_DECLARE
 
