@@ -1,4 +1,5 @@
 #include <muleunit/test.h>
+#include <wx/filename.h>
 #include <set>
 
 using namespace muleunit;
