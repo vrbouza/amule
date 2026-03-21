@@ -4,7 +4,7 @@
 using namespace muleunit;
 
 
-DECLARE(WebServerSecurity)
+DECLARE_SIMPLE(WebServerSecurity)
 
 // WP7d: path traversal detection (validates the guard logic in isolation)
 TEST(WebServerSecurity, PathTraversalDetected)
@@ -68,4 +68,3 @@ TEST(WebServerSecurity, FailedAuthCounterResetsOnSuccess)
 	ASSERT_EQUALS(0, failCount);
 }
 
-END_DECLARE
