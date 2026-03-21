@@ -29,9 +29,7 @@
 #include <iomanip>
 #include <sstream>
 
-#ifdef USE_WX_EXTENSIONS
 #include "StringFunctions.h"
-#endif
 
 
 SHA256Sum::SHA256Sum()
@@ -44,7 +42,6 @@ SHA256Sum::SHA256Sum(const std::string& src)
 	Compute(reinterpret_cast<const unsigned char*>(src.data()), src.size());
 }
 
-#ifdef USE_WX_EXTENSIONS
 SHA256Sum::SHA256Sum(const wxString& src)
 {
 	std::string utf8(unicode2UTF8(src));
@@ -55,7 +52,6 @@ wxString SHA256Sum::GetHash() const
 {
 	return char2unicode(GetHashSTL().c_str());
 }
-#endif
 
 std::string SHA256Sum::GetHashSTL() const
 {

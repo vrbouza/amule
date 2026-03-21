@@ -25,10 +25,7 @@
 #ifndef SHA256SUM_H
 #define SHA256SUM_H
 
-#ifdef USE_WX_EXTENSIONS
 #include <wx/string.h>
-#endif
-
 #include <string>
 
 /**
@@ -42,11 +39,9 @@ public:
 	SHA256Sum();
 	SHA256Sum(const std::string& src);
 
-#ifdef USE_WX_EXTENSIONS
 	SHA256Sum(const wxString& src);
 	/** Returns the hex digest as a wxString. */
 	wxString GetHash() const;
-#endif
 
 	/** Returns the hex digest as a std::string (lower-case hex). */
 	std::string GetHashSTL() const;

@@ -4,7 +4,7 @@
 using namespace muleunit;
 
 
-DECLARE(SHA256Sum)
+DECLARE_SIMPLE(SHA256Sum)
 
 // NIST test vector: SHA-256("") = e3b0c442...
 TEST(SHA256Sum, EmptyString)
@@ -41,4 +41,3 @@ TEST(SHA256Sum, HashLengthIs64)
 	ASSERT_TRUE(correctLen);
 }
 
-END_DECLARE
