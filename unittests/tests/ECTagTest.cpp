@@ -8,7 +8,7 @@ using namespace muleunit;
 // These tests validate the depth-limit and underflow guard logic in isolation,
 // using pure arithmetic (no actual socket I/O).
 
-DECLARE(ECTagSecurity)
+DECLARE_SIMPLE(ECTagSecurity)
 
 // WP8b: depth limit — simulate the guard logic
 TEST(ECTagSecurity, DepthLimitRejects)
@@ -57,4 +57,3 @@ TEST(ECTagSecurity, TagLengthValidPass)
 	ASSERT_EQUALS(90u, dataLen);
 }
 
-END_DECLARE
