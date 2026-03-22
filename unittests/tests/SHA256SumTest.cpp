@@ -19,7 +19,7 @@ TEST(SHA256Sum, EmptyString)
 TEST(SHA256Sum, ABCString)
 {
 	SHA256Sum h(std::string("abc"));
-	std::string expected("ba7816bf8f01cfea414140de5dae2ec73b00361bbef0469f490f4187574f0982");
+	std::string expected("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 	bool match = (h.GetHashSTL() == expected);
 	ASSERT_TRUE(match);
 }
